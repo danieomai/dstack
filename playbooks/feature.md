@@ -11,6 +11,6 @@ Build clean, isolated, verifiable increments — one screen or phase at a time.
 5. Verify on the matching surface:
    - Logic: repo lint, typecheck, build, and tests.
    - UI: live browser/CDP screenshot + DOM/console check at desktop and `390×844` phone.
-6. Commit scoped paths (`git add <paths>`, never `-A`). Do not push or bump version unless asked.
+6. Stop once verified and leave the changes uncommitted. Commit, push, or bump the version only when asked, via [ship.md](ship.md).
 
 **Reply:** what changed, key choice and why, proof artifact path, open questions.
