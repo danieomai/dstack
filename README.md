@@ -7,7 +7,7 @@ One router (`SKILL.md`), 10 task-scoped playbooks (`playbooks/`), and 14 on-dema
 ## Install
 
 ```bash
-git clone https://github.com/DanSoDumb/dstack.git ~/Developer/dstack
+git clone https://github.com/danieomai/dstack.git ~/Developer/dstack
 cd ~/Developer/dstack
 ./install.sh --dry-run   # preview symlinks
 ./install.sh             # symlink into ~/.agents/skills/ and ~/.claude/skills/
