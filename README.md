@@ -57,3 +57,7 @@ Start a new session (or `/clear` in Claude Code) so the agent loads the skill li
 2. **Verify on the real surface:** never call work done from compilation or regex alone.
 3. **Keep context lean:** one router + load only the single playbook or skill that applies.
 4. **Separate gates:** verify, commit, push, and release are strictly separate steps.
+
+## Credits
+
+Built on [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for what was copied or adapted, and the license.
