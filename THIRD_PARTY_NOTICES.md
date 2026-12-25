@@ -4,7 +4,7 @@ dstack includes and adapts material from [pstack](https://github.com/cursor/plug
 
 Copied unchanged: `benchmark-checklist`, `bro`, `how`, `ketchup`, `reflect`, `reframe`, `teach`, `typescript-best-practices`, `unslop` and `why` (in `skills/`).
 
-Adapted: `blast-radius`, `interrogate`, `no-prose` and `sharpen` (in `skills/`), plus the router (`SKILL.md`) and `playbooks/`.
+Adapted: `blast-radius`, `correct`, `create-verification-skill`, `interrogate`, `no-prose`, `setup-dstack` and `sharpen` (in `skills/`), plus the router (`SKILL.md`) and `playbooks/`.
 
 ## pstack license
 
