@@ -3,9 +3,9 @@
 Several helpers at once, in one or more projects. **Trial:** drawn from one day of measurements on one 16 GB machine; not yet tested as a playbook.
 
 1. Use a helper only for independent work. Take the `helpers` and `sessions` counts from `~/.claude/rules/dstack-models.md` (without it: 1 helper, 2 sessions). About 6 helpers per machine is the ceiling, then adjust to what you measure (20+ jammed that machine, 2–7 ran freely; between is unmeasured).
-2. Before splitting, find the file every branch would edit (often one big test file) and split it first. Name the merge order now, widest change last.
-3. State model and effort in every brief; never let a helper inherit them. The same file names them per role: `builder` for clear work, `hard` for hard logic, data safety and design or after two failed checks, `checker` for reviews. Never maximum effort.
-4. Queue tests, builds, and browsers so only a few run at once; give jobs under 30 s a lane of their own.
+2. Before splitting, find the file every branch would edit (often one big test file) and split it first. Give each parallel helper its own worktree, branch, and debug port. Never share a port or file between live helpers. Name the merge order now, widest change last.
+3. State provider, model, and effort in every brief; never let a helper inherit them. The same file names them per role: `builder` for clear work, `hard` for hard logic, data safety and design or after two failed checks, `checker` for reviews. With multiple providers configured in `~/.config/dstack/personal.md`, split parallel UI, review, and independent branches across fast helpers, and give hard logic or retries after two failures to reasoning models. Never maximum effort.
+4. Queue heavy builds, tests, and browsers through a lock or queue on low-RAM machines so only a few run at once; give jobs under 30 s a lane of their own.
 5. A built-in helper never waits over 4 minutes on one command: its prompt cache expired after 5 where measured, and then the whole conversation is paid for again. Give long tests to the lead or a separate session. They still all run.
 6. When it gets slow or the usage limit climbs fast, measure before tuning: helper count, swap, queue, plan percentage. Cut helpers first.
 

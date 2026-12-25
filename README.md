@@ -24,7 +24,7 @@ Run it again when your plan changes; your own choices stay. The number of helper
 
 ### Make it yours
 
-Put your projects, proof commands and taste in `~/.config/dstack/personal.md`. The router reads it first and it wins. It stays on your machine, so this repo stays shareable.
+Put your projects, provider routing, proof commands, and taste in `~/.config/dstack/personal.md`. The router reads it first and it wins. It stays on your machine, so this repo stays shareable.
 
 To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and one here, then run `node tests/check.mjs`. It fails if a file isn't linked, and tries install and setup in a throwaway home folder.
 
@@ -75,7 +75,7 @@ To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and o
 | Skill | Purpose |
 |---|---|
 | `setup-dstack` | Choose the plan, models and number of helpers |
-| `office` | One main chat that hands out jobs, checks results and reports what needs you |
+| `office` | One main chat in its own repo that hands out jobs, routes across providers, checks results and reports what needs you |
 | `lead` | One session leads one project |
 | `research-desk` | Finds ideas, attacks them, passes on what survives; builds nothing |
 | `traffic-control` | Watches usage and clashes between sessions |
