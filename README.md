@@ -2,7 +2,7 @@
 
 A lean, project-agnostic engineering and UI/UX workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
-One router (`SKILL.md`), 10 task-scoped playbooks (`playbooks/`), and 14 on-demand standalone skills (`skills/`). No framework lock-in, no team/Slack/PR-fleet ceremony, no bloated always-on context.
+One router (`SKILL.md`), 11 task-scoped playbooks (`playbooks/`), and 14 on-demand standalone skills (`skills/`). No framework lock-in, no team/Slack/PR-fleet ceremony, no bloated always-on context.
 
 ## Install
 
@@ -30,6 +30,7 @@ Start a new session (or `/clear` in Claude Code) so the agent loads the skill li
 | `ref-parity.md` | Live website/design reference parity via CDP (pixels + motion + locked baseline) |
 | `ui-audit.md` | UI/UX audit across desktop, mobile (`390×844`), light/dark, and annotated shots |
 | `forensics.md` | Read-only live diagnosis and captured-trace (`trace-forensics`) analysis |
+| `crew.md` | Several helpers at once: how many, which model, merge order, long tests (trial) |
 | `hillclimb.md` | Iterative improvement of one measurable metric with `decisions.tsv` |
 | `pickup.md` | Multi-agent handoff, transcript recall, and `Pause Safely` checkpointing |
 | `ship.md` | Strictly gated Verify → Local Install → Commit → Push/Release |

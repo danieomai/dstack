@@ -39,6 +39,7 @@ A lean workflow router for **Antigravity** and **Claude Code** — distilled fro
 - **Explore competing UI / interaction ideas** (throwaway switcher) → [playbooks/prototype.md](playbooks/prototype.md)
 - **Safe refactor / cleanup** (pin behavior first, subtract, prove equivalence) → [playbooks/refactoring.md](playbooks/refactoring.md)
 - **Read-only diagnosis** (live jank/flicker/leak OR captured traces/profiles) → [playbooks/forensics.md](playbooks/forensics.md)
+- **Several helpers or branches at once** (which model, how many, merge order) → [playbooks/crew.md](playbooks/crew.md)
 - **Metric / perf / polish loop** → [playbooks/hillclimb.md](playbooks/hillclimb.md)
 - **Install, commit, push, version bump & release** → [playbooks/ship.md](playbooks/ship.md)
 
@@ -66,5 +67,5 @@ A lean workflow router for **Antigravity** and **Claude Code** — distilled fro
 ## Claude Code Harness Note
 - Read-only subagent: use `Explore` + explicitly say `"do not edit files"` in the brief + check `git status` after.
 - Parallel edits: use `isolation: "worktree"`.
-- Omit `model` when inheriting parent or non-Claude slug; drop `-fast` suffixes if passing an explicit Claude tier.
+- Name `model` in every helper brief, and effort where the tool takes it ([playbooks/crew.md](playbooks/crew.md)); an omitted one can inherit the lead's costly settings. Omit `model` only for a non-Claude slug; drop `-fast` suffixes.
 - Cursor-only features (Automations, Bugbot, cloud dashboard): note `Skipped in Claude Code: <step>` and continue.
