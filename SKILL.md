@@ -7,7 +7,7 @@ description: Lean, project-agnostic engineering & UI/UX workflow router (distill
 
 A lean workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
-If `~/.config/dstack/personal.md` exists, read it first. It holds this person's projects, proof commands and taste, and wins over this file.
+If `~/.config/dstack/personal.md` exists, read it first. It holds this person's projects, provider routing, proof commands, and taste, and wins over this file.
 
 ## Turn Flow
 1. **Restate goal + smallest change** in 1–2 lines (if a request is noisy or ambiguous, restate in plain English first before editing). Say `"new task"` to force re-matching instead of continuing the previous playbook.
@@ -54,7 +54,7 @@ If `~/.config/dstack/personal.md` exists, read it first. It holds this person's 
 ## Running Several Jobs
 Asked for one of these in words, read its file and follow it (the Skill tool refuses them):
 - **"set up dstack", choose models, changed plan** → [skills/setup-dstack/SKILL.md](skills/setup-dstack/SKILL.md)
-- **"be my main office"** → [skills/office/SKILL.md](skills/office/SKILL.md) · **lead one project** → [skills/lead/SKILL.md](skills/lead/SKILL.md)
+- **"be my main office"** (in its own repo, separate from product repos) → [skills/office/SKILL.md](skills/office/SKILL.md) · **lead one project** → [skills/lead/SKILL.md](skills/lead/SKILL.md)
 - **Look for ideas, build nothing** → [skills/research-desk/SKILL.md](skills/research-desk/SKILL.md)
 - **Watch usage and clashes between sessions** → [skills/traffic-control/SKILL.md](skills/traffic-control/SKILL.md)
 - **Save the state for a new chat, account or person** → [skills/handoff/SKILL.md](skills/handoff/SKILL.md)
