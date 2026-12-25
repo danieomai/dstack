@@ -2,7 +2,7 @@
 
 A lean, project-agnostic engineering and UI/UX workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
-One router (`SKILL.md`), 10 task-scoped playbooks (`playbooks/`), and 14 on-demand standalone skills (`skills/`). No framework lock-in, no team/Slack/PR-fleet ceremony, no bloated always-on context.
+One router (`SKILL.md`), 14 task-scoped playbooks (`playbooks/`), 22 on-demand skills (`skills/`) and 3 helpers (`agents/`). No framework lock-in, no bloated always-on context.
 
 ## Install
 
@@ -13,7 +13,20 @@ cd ~/Developer/dstack
 ./install.sh             # symlink into ~/.agents/skills/ and ~/.claude/skills/
 ```
 
-Start a new session (or `/clear` in Claude Code) so the agent loads the skill list.
+A real folder in the way is skipped. `./install.sh --adopt` moves it to `~/.agents/skills-archive/` first.
+
+Then start a new Claude Code session and say **"set up dstack"** (or type `/setup-dstack`). It asks which plan you are on, shows which model does what, and writes:
+
+- `~/.claude/rules/dstack-models.md`: one line per role, loaded in every session
+- `~/.claude/agents/`: the `builder`, `checker` and `finder` helpers, on the models you chose
+
+Run it again when your plan changes; your own choices stay. The number of helpers and sessions per plan is a starting guess, so adjust it to what you measure.
+
+### Make it yours
+
+Put your projects, proof commands and taste in `~/.config/dstack/personal.md`. The router reads it first and it wins. It stays on your machine, so this repo stays shareable.
+
+To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and one here, then run `node tests/check.mjs`. It fails if a file isn't linked, and tries install and setup in a throwaway home folder.
 
 ## What's Inside
 
@@ -30,6 +43,10 @@ Start a new session (or `/clear` in Claude Code) so the agent loads the skill li
 | `ref-parity.md` | Live website/design reference parity via CDP (pixels + motion + locked baseline) |
 | `ui-audit.md` | UI/UX audit across desktop, mobile (`390×844`), light/dark, and annotated shots |
 | `forensics.md` | Read-only live diagnosis and captured-trace (`trace-forensics`) analysis |
+| `crew.md` | Several helpers at once: how many, which model, merge order, long tests (trial) |
+| `long-run.md` | Large or unattended work: a finish line that can fail, one change per loop, a decision log |
+| `skill-change.md` | Changing a skill or rule, with a blind with/without test |
+| `worktree-cleanup.md` | Removing old worktrees without losing unpushed work |
 | `hillclimb.md` | Iterative improvement of one measurable metric with `decisions.tsv` |
 | `pickup.md` | Multi-agent handoff, transcript recall, and `Pause Safely` checkpointing |
 | `ship.md` | Strictly gated Verify → Local Install → Commit → Push/Release |
@@ -40,6 +57,8 @@ Start a new session (or `/clear` in Claude Code) so the agent loads the skill li
 | `benchmark-checklist` | 7-question gate before trusting any perf or quantitative number |
 | `blast-radius` | Find breakage grep misses and prove safety by running real code |
 | `bro` | Plain-English, zero-jargon restatement |
+| `correct` | Turn a repeated agent mistake into a check proven on a real past case |
+| `create-verification-skill` | Give a project its own scripted way to drive the app and save proof |
 | `how` | Senior-engineer runtime walkthrough (read-only subagent) |
 | `interrogate` | Adversarial review where only findings proven by a running repro survive |
 | `ketchup` | Short (<100-word) read-only catch-up listing pending decisions and risk |
@@ -51,6 +70,16 @@ Start a new session (or `/clear` in Claude Code) so the agent loads the skill li
 | `typescript-best-practices` | 16-rule TS table + `references/patterns.md` |
 | `unslop` | 33-rule AI-slop stripper for docs, PRs, READMEs, and release notes |
 | `why` | Answer "why is X shaped this way" strictly from git/PR history |
+
+### Running several jobs (`skills/`)
+| Skill | Purpose |
+|---|---|
+| `setup-dstack` | Choose the plan, models and number of helpers |
+| `office` | One main chat that hands out jobs, checks results and reports what needs you |
+| `lead` | One session leads one project |
+| `research-desk` | Finds ideas, attacks them, passes on what survives; builds nothing |
+| `traffic-control` | Watches usage and clashes between sessions |
+| `handoff` | Saves the state so a new chat, account or person can continue |
 
 ## Philosophy
 1. **Encode lessons in structure:** same mistake twice → deterministic check, lint, or test — not another prose rule.

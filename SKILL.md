@@ -7,6 +7,8 @@ description: Lean, project-agnostic engineering & UI/UX workflow router (distill
 
 A lean workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
+If `~/.config/dstack/personal.md` exists, read it first. It holds this person's projects, proof commands and taste, and wins over this file.
+
 ## Turn Flow
 1. **Restate goal + smallest change** in 1–2 lines (if a request is noisy or ambiguous, restate in plain English first before editing). Say `"new task"` to force re-matching instead of continuing the previous playbook.
 2. **Pick one playbook**, read only that file, and copy its steps into your live checklist (`update_steps` / TodoWrite).
@@ -27,6 +29,9 @@ A lean workflow router for **Antigravity** and **Claude Code** — distilled fro
    - `typescript-best-practices` — load for `.ts`/`.tsx` structural work
    - `unslop` — strip AI prose tells from docs, READMEs, PRs, release notes
    - `reflect` — mine the active session for durable learnings to fold into existing skills
+   - `correct` — agents repeat a mistake in this repo: make it impossible, with proof ([file](skills/correct/SKILL.md))
+   - `create-verification-skill` — agents can't drive this app to prove their work yet ([file](skills/create-verification-skill/SKILL.md))
+   - `how` / `why` — what the code does / why it became that way
    - `ketchup` / `bro` — short catch-up with pending decisions / plain-English restatement
 5. **Close cleanly:** label key claims `measured` / `inferred` / `guess`; include exact check output or proof artifact path; flag anything unproven.
 
@@ -39,8 +44,22 @@ A lean workflow router for **Antigravity** and **Claude Code** — distilled fro
 - **Explore competing UI / interaction ideas** (throwaway switcher) → [playbooks/prototype.md](playbooks/prototype.md)
 - **Safe refactor / cleanup** (pin behavior first, subtract, prove equivalence) → [playbooks/refactoring.md](playbooks/refactoring.md)
 - **Read-only diagnosis** (live jank/flicker/leak OR captured traces/profiles) → [playbooks/forensics.md](playbooks/forensics.md)
+- **Several helpers or branches at once** (which model, how many, merge order) → [playbooks/crew.md](playbooks/crew.md)
+- **Large, unattended ("going to bed"), or fits nothing else** → [playbooks/long-run.md](playbooks/long-run.md)
+- **Change a skill, rule or `CLAUDE.md`** → [playbooks/skill-change.md](playbooks/skill-change.md)
+- **Clean up worktrees / free disk space** → [playbooks/worktree-cleanup.md](playbooks/worktree-cleanup.md)
 - **Metric / perf / polish loop** → [playbooks/hillclimb.md](playbooks/hillclimb.md)
 - **Install, commit, push, version bump & release** → [playbooks/ship.md](playbooks/ship.md)
+
+## Running Several Jobs
+Asked for one of these in words, read its file and follow it (the Skill tool refuses them):
+- **"set up dstack", choose models, changed plan** → [skills/setup-dstack/SKILL.md](skills/setup-dstack/SKILL.md)
+- **"be my main office"** → [skills/office/SKILL.md](skills/office/SKILL.md) · **lead one project** → [skills/lead/SKILL.md](skills/lead/SKILL.md)
+- **Look for ideas, build nothing** → [skills/research-desk/SKILL.md](skills/research-desk/SKILL.md)
+- **Watch usage and clashes between sessions** → [skills/traffic-control/SKILL.md](skills/traffic-control/SKILL.md)
+- **Save the state for a new chat, account or person** → [skills/handoff/SKILL.md](skills/handoff/SKILL.md)
+
+Helpers: `builder` (written brief), `checker` (fresh eyes before "done"), `finder` (lookups). Their models and how many may run are in `~/.claude/rules/dstack-models.md`.
 
 ## Hard Rules
 - **No lazy reskinning:** distinct themes and visual references get bespoke structure, motion, and typography — never a tinted copy of a base theme.
@@ -66,5 +85,5 @@ A lean workflow router for **Antigravity** and **Claude Code** — distilled fro
 ## Claude Code Harness Note
 - Read-only subagent: use `Explore` + explicitly say `"do not edit files"` in the brief + check `git status` after.
 - Parallel edits: use `isolation: "worktree"`.
-- Omit `model` when inheriting parent or non-Claude slug; drop `-fast` suffixes if passing an explicit Claude tier.
+- Name `model` in every helper brief, and effort where the tool takes it ([playbooks/crew.md](playbooks/crew.md)); an omitted one can inherit the lead's costly settings. Omit `model` only for a non-Claude slug; drop `-fast` suffixes.
 - Cursor-only features (Automations, Bugbot, cloud dashboard): note `Skipped in Claude Code: <step>` and continue.

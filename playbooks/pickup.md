@@ -12,4 +12,4 @@ Built for switching seamlessly between coding agents (**Claude Code, Gemini, Ant
 ## Pause Safely (exit half — only when asked to pause)
 1. Finish or back out the current atomic step; cancel running subagents.
 2. Make one local `wip:` checkpoint commit (`git add <paths>`, never `-A`, never push).
-3. Write a concise cold-start resume summary (branch, last verified state, exact next step, blockers).
+3. Write the resume note with [handoff](../skills/handoff/SKILL.md).
