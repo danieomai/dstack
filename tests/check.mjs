@@ -29,6 +29,8 @@ for (const s of readdirSync(join(REPO, "skills"))) {
   assert(readme.includes(`\`${s}\``), `README.md does not list ${s}`);
 }
 
+for (const s of readdirSync(join(REPO, "scripts"))) assert(readme.includes(`\`${s}\``), `README.md does not list ${s}`);
+
 const home = realpathSync(mkdtempSync(join(tmpdir(), "dstack-")));
 try {
   const env = { ...process.env, HOME: home };
@@ -83,6 +85,64 @@ try {
   assert.notEqual(setup("--plan", "max5").status, 0);
   assert.equal(read(agent("checker")), "theirs");
   assert.equal(read(sheet), before, "wrote half before refusing");
+
+  // no-ai-credit: refuses a new credit line, lets a person with the same first name and old pushed commits through.
+  const repo = join(home, "repo");
+  const git = (...a) => run("git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", ...a);
+  const credit = join(REPO, "scripts/no-ai-credit");
+  run("git", "init", "-q", "--bare", join(home, "remote.git"));
+  run("git", "init", "-q", "-b", "main", repo);
+  git("remote", "add", "origin", join(home, "remote.git"));
+  git("commit", "-q", "--allow-empty", "-m", "old\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>");
+  assert.equal(git("push", "-q", "origin", "main").status, 0);
+  assert.equal(run("bash", credit, "--install", repo).status, 0);
+  git("commit", "-q", "--allow-empty", "-m", "fine\n\nCo-authored-by: Claude Dupont <claude@example.org>");
+  assert.equal(git("push", "-q", "origin", "main").status, 0, "refused a person or an old commit");
+  git("checkout", "-q", "-b", "new");
+  git("commit", "-q", "--allow-empty", "-m", "bad\n\nGenerated with [Claude Code](https://example.com)");
+  const refused = git("push", "-q", "origin", "new");
+  assert.notEqual(refused.status, 0, "pushed a credit line");
+  assert.match(refused.stderr, /bad\n2 commits with an AI credit line/);
+  rmSync(join(repo, ".git/hooks/pre-push"));
+  writeFileSync(join(repo, ".git/hooks/pre-push"), "theirs");
+  assert.match(run("bash", credit, "--install", repo).stdout, /skipped/);
+
+  // context-check: once per step, silent when small, after a compaction, or on nonsense.
+  const chat = join(home, "chat.jsonl");
+  const ask = (...lines) => {
+    writeFileSync(chat, lines.map((l) => JSON.stringify(l)).join("\n"));
+    const r = spawnSync("node", [join(REPO, "scripts/context-check.mjs")], { env, encoding: "utf8", input: JSON.stringify({ transcript_path: chat, session_id: "s" }) });
+    assert.equal(r.status, 0);
+    return r.stdout;
+  };
+  const turn = (n, more) => ({ type: "assistant", message: { usage: { input_tokens: 1, cache_read_input_tokens: n } }, ...more });
+  assert.equal(ask(turn(90000)), "");
+  assert.match(ask(turn(160000)), /160k/);
+  assert.equal(ask(turn(170000)), "", "said it twice");
+  assert.match(ask(turn(210000)), /210k/);
+  assert.equal(ask(turn(300000), { type: "system", subtype: "compact_boundary" }), "");
+  assert.equal(ask(turn(90000), turn(300000, { isSidechain: true })), "");
+  assert.equal(ask("nonsense"), "");
+
+  // long-job: running, finished, failed, silent and killed are told apart.
+  const job = (...a) => run("bash", join(REPO, "scripts/long-job"), ...a);
+  const id = `check-${process.pid}`;
+  const out = join(home, "out it's.txt");
+  try {
+    const r = job("start", id, "--proof", out, "--", "sh", "-c", `while :; do echo "a b" >> "$0"; sleep 1; done`, out);
+    assert.match(r.stdout, /: running/, r.stdout + r.stderr);
+    assert.equal(job("status", id).status, 0);
+    assert.equal(job("start", id, "--proof", out, "--", "true").status, 2, "started twice");
+    process.kill(Number(read(join(home, ".cache/long-job", id, "pid"))), "SIGKILL");
+    assert.match(job("status", id).stdout, /DEAD/);
+    job("stop", id);
+    assert.match(job("start", id, "--proof", out, "--", "sh", "-c", "echo why; exit 3").stdout, /FAILED with exit code 3[\s\S]*why/);
+    assert.match(job("start", id, "--proof", join(home, "none"), "--wait", "0", "--", "sleep", "30").stdout, /NOT CONFIRMED/);
+    job("stop", id);
+    assert.match(job("start", id, "--proof", out, "--", "true").stdout, /finished/);
+  } finally {
+    job("stop", id);
+  }
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

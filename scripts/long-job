@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Runs a long job so that it outlives the chat, and calls it "running" only once it has saved results.
+#   long-job start NAME --proof FILE [--wait MINUTES] -- COMMAND...
+#   long-job status NAME [--stuck MINUTES]     exit 0: running or finished, 1: anything else
+#   long-job stop NAME
+# FILE is what the job adds its results to. "start" waits until it has grown twice.
+set -euo pipefail
+die() { echo "long-job: $*" >&2; exit 2; }
+size() { if [[ -f "$1" ]]; then wc -c < "$1" | tr -d ' '; else echo 0; fi; }
+changed() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
+alive() { [[ -f "$DIR/pid" ]] && kill -0 "$(cat "$DIR/pid")" 2>/dev/null; }
+last_words() { echo "--- end of $DIR/log"; tail -n 5 "$DIR/log" 2>/dev/null || true; }
+
+CMD="${1:-}"; NAME="${2:-}"
+[[ "$CMD" =~ ^(start|status|stop)$ && "$NAME" =~ ^[a-zA-Z0-9_-]+$ ]] || { sed -n '2,6p' "$0" >&2; exit 2; }
+shift 2
+DIR="$HOME/.cache/long-job/$NAME"; LABEL="long-job.$NAME"; PROOF=""; WAIT=15; STUCK=15
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --proof|--wait|--stuck) [[ $# -ge 2 ]] || die "$1 needs a value" ;;
+  esac
+  case "$1" in
+    --proof) PROOF="$2"; shift 2 ;;
+    --wait) WAIT="$2"; shift 2 ;;
+    --stuck) STUCK="$2"; shift 2 ;;
+    --) shift; break ;;
+    *) die "unknown: $1" ;;
+  esac
+done
+[[ "$WAIT$STUCK" =~ ^[0-9]+$ ]] || die "minutes are whole numbers"
+
+ended() { # prints how it ended; returns 1 if it is still going
+  if [[ -f "$DIR/exit" ]]; then
+    local code; code="$(cat "$DIR/exit")"
+    if [[ "$code" == 0 ]]; then echo "$NAME: finished"; exit 0; fi
+    echo "$NAME: FAILED with exit code $code"; last_words; exit 1
+  fi
+  if ! alive; then echo "$NAME: DEAD, it stopped without an exit code"; last_words; exit 1; fi
+  return 1
+}
+
+case "$CMD" in
+start)
+  [[ -n "$PROOF" && $# -gt 0 ]] || die "start needs --proof FILE and -- COMMAND"
+  [[ "$PROOF" == /* ]] || PROOF="$PWD/$PROOF"
+  if alive; then die "$NAME is running already"; fi
+  mkdir -p "$DIR"; rm -f "$DIR/exit" "$DIR/pid"; : > "$DIR/log"; echo "$PROOF" > "$DIR/proof"
+  {
+    echo '#!/usr/bin/env bash'
+    printf 'echo $$ > %q\n' "$DIR/pid"
+    printf 'export PATH=%q\ncd %q || exit 1\n' "$PATH" "$PWD"
+    printf '%q ' "$@"; printf '>> %q 2>&1 < /dev/null\n' "$DIR/log"
+    printf 'echo $? > %q\n' "$DIR/exit"
+  } > "$DIR/run"
+  before="$(size "$PROOF")"
+  if [[ "$(uname)" == Darwin ]]; then
+    # launchd owns the job, so closing the chat or its server can't end it.
+    esc() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g'; }
+    cat > "$DIR/job.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Label</key><string>$LABEL</string><key>RunAtLoad</key><true/>
+<key>ProgramArguments</key><array><string>/usr/bin/caffeinate</string><string>-i</string><string>/bin/bash</string><string>$(esc "$DIR/run")</string></array></dict></plist>
+P
+    launchctl remove "$LABEL" 2>/dev/null || true
+    for _ in 1 2 3 4 5; do launchctl list "$LABEL" >/dev/null 2>&1 || break; sleep 1; done
+    launchctl bootstrap "gui/$(id -u)" "$DIR/job.plist" 2>/dev/null || launchctl bootstrap "user/$(id -u)" "$DIR/job.plist"
+  else
+    setsid nohup bash "$DIR/run" > /dev/null 2>&1 < /dev/null &
+  fi
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -f "$DIR/pid" ]] && break; sleep 0.5; done
+  grown=0; end=$(( $(date +%s) + WAIT * 60 ))
+  while [[ "$grown" -lt 2 ]]; do
+    ended || true
+    now="$(size "$PROOF")"
+    if [[ "$now" -gt "$before" ]]; then grown=$((grown + 1)); before="$now"; fi
+    if [[ "$grown" -lt 2 && "$(date +%s)" -ge "$end" ]]; then
+      echo "$NAME: NOT CONFIRMED, $grown of 2 results after $WAIT minutes. It goes on; look before you call it running"; last_words; exit 1
+    fi
+    sleep 1
+  done
+  echo "$NAME: running, two results saved in $PROOF" ;;
+status)
+  [[ -d "$DIR" ]] || die "no job called $NAME"
+  ended || true
+  PROOF="$(cat "$DIR/proof")"
+  [[ -f "$PROOF" ]] || { echo "$NAME: alive, but no result yet"; last_words; exit 1; }
+  quiet=$(( ( $(date +%s) - $(changed "$PROOF") ) / 60 ))
+  if [[ "$quiet" -ge "$STUCK" ]]; then echo "$NAME: STUCK, no new result for $quiet minutes"; last_words; exit 1; fi
+  echo "$NAME: running, last result $quiet minutes ago. Read a few: repeated or empty answers count as a failure" ;;
+stop)
+  [[ -d "$DIR" ]] || die "no job called $NAME"
+  if alive; then pid="$(cat "$DIR/pid")"; pkill -TERM -P "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true; fi
+  if [[ "$(uname)" == Darwin ]]; then launchctl remove "$LABEL" 2>/dev/null || true; fi
+  echo "$NAME: stopped" ;;
+esac

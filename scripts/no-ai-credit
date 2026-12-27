@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# For people who don't want AI credit lines in their history. A git pre-push hook: it refuses the push and counts.
+#   no-ai-credit --install REPO...   turn it on in these repositories
+#   no-ai-credit --count [REPO]      how many commits on all branches have one
+set -euo pipefail
+AI='anthropic\.com|openai\.com|claude (code|opus|sonnet|haiku|fable)|claude <|\[claude|chatgpt|codex|copilot|gemini|antigravity|cursor(agent| agent|\.com)'
+PATTERN="^(co-authored-by|assisted-by|signed-off-by):.*($AI)|(generated|made|written|created) (with|by) .*($AI)"
+SELF="$(cd "$(dirname "$(readlink "$0" || echo "$0")")" && pwd)/no-ai-credit"
+find_lines() { git log -i -E --grep="$PATTERN" --format='%h %s' "$@"; }
+
+case "${1:-}" in
+--install)
+  shift; [[ $# -gt 0 ]] || { echo "which repositories?" >&2; exit 2; }
+  for repo in "$@"; do
+    hooks="$(cd "$repo" && cd "$(git rev-parse --git-common-dir)" && pwd)/hooks"
+    own="$(git -C "$repo" config core.hooksPath || true)"
+    if [[ -n "$own" ]]; then echo "skipped: $repo keeps its hooks in $own, add a call to $SELF there"; continue; fi
+    if [[ -e "$hooks/pre-push" && "$(readlink "$hooks/pre-push" || true)" != "$SELF" ]]; then echo "skipped: $repo has its own pre-push hook"; continue; fi
+    mkdir -p "$hooks"; ln -sfn "$SELF" "$hooks/pre-push"; echo "on: $repo"
+  done ;;
+--count)
+  cd "${2:-.}"; echo "$(find_lines --branches --remotes | wc -l | tr -d ' ') commits with an AI credit line on $(git for-each-ref refs/heads refs/remotes | wc -l | tr -d ' ') branches" ;;
+*)
+  bad=""
+  while read -r _ new _ old; do
+    [[ "$new" =~ ^0+$ ]] && continue
+    if [[ ! "$old" =~ ^0+$ ]] && git cat-file -e "$old" 2>/dev/null; then found="$(find_lines "$old..$new")"
+    else found="$(find_lines "$new" --not --remotes="${1:-origin}")"; fi
+    [[ -z "$found" ]] || bad+="$found"$'\n'
+  done
+  [[ -n "$bad" ]] || exit 0
+  { echo "Push refused: these commits carry an AI credit line. Reword them, then push again."; printf '%s' "$bad" | sort -u; "$SELF" --count; } >&2
+  exit 1 ;;
+esac

@@ -2,7 +2,7 @@
 
 A lean, project-agnostic engineering and UI/UX workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
-One router (`SKILL.md`), 14 task-scoped playbooks (`playbooks/`), 22 on-demand skills (`skills/`) and 3 helpers (`agents/`). No framework lock-in, no bloated always-on context.
+One router (`SKILL.md`), 14 task-scoped playbooks (`playbooks/`), 22 on-demand skills (`skills/`), 3 helpers (`agents/`) and 3 scripts (`scripts/`). No framework lock-in, no bloated always-on context.
 
 ## Install
 
@@ -70,6 +70,19 @@ To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and o
 | `typescript-best-practices` | 16-rule TS table + `references/patterns.md` |
 | `unslop` | 33-rule AI-slop stripper for docs, PRs, READMEs, and release notes |
 | `why` | Answer "why is X shaped this way" strictly from git/PR history |
+
+### Scripts (`scripts/`)
+| Script | Purpose |
+|---|---|
+| `long-job` | Runs a job that outlives the chat; says "running" only after two saved results, and tells dead, stuck and finished apart |
+| `no-ai-credit` | Optional pre-push hook that refuses AI credit lines and counts them over all branches |
+| `context-check.mjs` | Optional Claude Code hook that warns when a chat passes 150k tokens |
+
+To turn on `context-check.mjs`, add this to a project's `.claude/settings.json`:
+
+```json
+{ "hooks": { "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node ~/Developer/dstack/scripts/context-check.mjs", "timeout": 10 }] }] } }
+```
 
 ### Running several jobs (`skills/`)
 | Skill | Purpose |
