@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +28,12 @@ for (const s of readdirSync(join(REPO, "skills"))) {
   assert(router.includes(`\`${s}\``) || router.includes(`skills/${s}/`), `SKILL.md does not mention ${s}`);
   assert(readme.includes(`\`${s}\``), `README.md does not list ${s}`);
 }
+
+// One public dstack: words from the local list must not get into it.
+const list = join(homedir(), ".config/dstack/private-words.txt");
+if (existsSync(list))
+  for (const word of read(list).split("\n").map((w) => w.trim().toLowerCase()).filter(Boolean))
+    for (const f of files) assert(!read(join(REPO, f)).toLowerCase().includes(word), `${f}: has the private word "${word}". Move it to ~/.config/dstack/personal.md`);
 
 for (const s of readdirSync(join(REPO, "scripts"))) assert(readme.includes(`\`${s}\``), `README.md does not list ${s}`);
 
@@ -54,6 +60,17 @@ try {
   const stamp = readdirSync(join(home, ".agents/skills-archive"))[0];
   assert.equal(read(join(home, ".agents/skills-archive", stamp, ".agents/dstack/SKILL.md")), "mine");
   assert.equal(install().status, 0, "second install");
+
+  // Local rules are linked for every agent, and a person's own file is left alone.
+  assert(!existsSync(join(home, ".claude/CLAUDE.md")));
+  mkdirSync(join(home, ".config/dstack"), { recursive: true });
+  mkdirSync(join(home, ".gemini"), { recursive: true });
+  writeFileSync(join(home, ".config/dstack/RULES.md"), "my rules");
+  writeFileSync(join(home, ".gemini/GEMINI.md"), "own");
+  assert.equal(install().status, 0);
+  assert.equal(read(join(home, ".claude/CLAUDE.md")), "my rules");
+  assert.equal(read(join(home, ".codex/AGENTS.md")), "my rules");
+  assert.equal(read(join(home, ".gemini/GEMINI.md")), "own");
 
   assert.notEqual(setup().status, 0, "setup without a plan must refuse");
   assert.equal(setup("--plan", "pro", "--dry-run").status, 0);

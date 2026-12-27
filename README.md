@@ -24,7 +24,15 @@ Run it again when your plan changes; your own choices stay. The number of helper
 
 ### Make it yours
 
-Put your projects, provider routing, proof commands, and taste in `~/.config/dstack/personal.md`. The router reads it first and it wins. It stays on your machine, so this repo stays shareable.
+Everything personal stays in one local folder, `~/.config/dstack/`, so there is only this one dstack to pull and push:
+
+| File | What it holds |
+|---|---|
+| `personal.md` | Projects, provider routing, proof commands and taste. The router reads it first and it wins |
+| `RULES.md` | Rules for every session. `install.sh` links it as `CLAUDE.md`, `GEMINI.md` and `AGENTS.md` in your home folder |
+| `private-words.txt` | One word per line that must never appear in this repo. `tests/check.mjs` fails on them |
+
+All three are optional. A lesson that would help anyone goes into this repo; a fact about you or your projects goes there. On a second computer, copy the folder and run `./install.sh`.
 
 To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and one here, then run `node tests/check.mjs`. It fails if a file isn't linked, and tries install and setup in a throwaway home folder.
 

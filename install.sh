@@ -53,6 +53,13 @@ for target in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   done
 done
 
+# Your own always-on rules, if you keep them: one local file for every agent.
+if [[ -f "$HOME/.config/dstack/RULES.md" ]]; then
+  for target in "$HOME/.claude/CLAUDE.md" "$HOME/.gemini/GEMINI.md" "$HOME/.codex/AGENTS.md"; do
+    link_item "$HOME/.config/dstack/RULES.md" "$target"
+  done
+fi
+
 if [[ "$DRY_RUN" -eq 0 ]]; then
   if [[ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules/dstack-models.md" ]]; then
     node "$REPO_DIR/skills/setup-dstack/scripts/setup.mjs" > /dev/null && echo "helpers refreshed with your saved models"
