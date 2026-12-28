@@ -2,7 +2,7 @@
 
 A lean, project-agnostic engineering and UI/UX workflow router for **Antigravity** and **Claude Code** — distilled from `pstack` (docs, guides, playbooks, principles, and articles Pt. 1–2).
 
-One router (`SKILL.md`), 14 task-scoped playbooks (`playbooks/`), 22 on-demand skills (`skills/`), 3 helpers (`agents/`) and 3 scripts (`scripts/`). No framework lock-in, no bloated always-on context.
+One router (`SKILL.md`), 14 task-scoped playbooks (`playbooks/`), 22 on-demand skills (`skills/`), 3 helpers (`agents/`) and 4 scripts (`scripts/`). No framework lock-in, no bloated always-on context.
 
 ## Install
 
@@ -85,6 +85,7 @@ To add a playbook: write `playbooks/<name>.md`, add one line to `SKILL.md` and o
 | `long-job` | Runs a job that outlives the chat; says "running" only after two saved results, and tells dead, stuck and finished apart |
 | `no-ai-credit` | Optional pre-push hook that refuses AI credit lines and counts them over all branches |
 | `context-check.mjs` | Optional Claude Code hook that warns when a chat passes 150k tokens |
+| `merge-check` | Says if a branch may land: the tests ran on exactly what lands, the review still covers the change, and which waiting branches need another look |
 
 To turn on `context-check.mjs`, add this to a project's `.claude/settings.json`:
 

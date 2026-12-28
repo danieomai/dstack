@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# May this branch go into its base now? Changes no branch and no file, only fetches.
+#   merge-check BASE BRANCH --tests SHA --checked SHA [--then BRANCH]...
+# --tests    the commit the whole suite passed on. It has to hold exactly the files that land
+# --checked  the commit a second person or agent looked at. Its change has to be the change that lands
+# --then     branches that wait: which of them clash, or need their tests again, once this one is in
+# Exit 0: ready. 1: not ready, with the reason. 2: wrong use.
+set -euo pipefail
+die() { echo "merge-check: $*" >&2; exit 2; }
+[[ $# -ge 2 && "$1" != -* && "$2" != -* ]] || { sed -n '2,7p' "$0" >&2; exit 2; }
+BASE="$1"; BRANCH="$2"; shift 2; TESTS=""; CHECKED=""; THEN=""
+while [[ $# -gt 0 ]]; do
+  [[ $# -ge 2 ]] || die "$1 needs a value"
+  case "$1" in
+    --tests) TESTS="$2" ;;
+    --checked) CHECKED="$2" ;;
+    --then) THEN="$THEN$2"$'\n' ;;
+    *) die "unknown: $1" ;;
+  esac
+  shift 2
+done
+cd "$(git rev-parse --show-toplevel)"
+if git remote get-url origin >/dev/null 2>&1; then git fetch -q origin || die "could not fetch, so nothing here would be certain"; fi
+
+commit() { git rev-parse -q --verify "$1^{commit}" || die "no such commit: $1"; }
+# What is on the server counts; a branch without a copy there is taken from here.
+tip() { git rev-parse -q --verify "refs/remotes/origin/$1^{commit}" || commit "$1"; }
+short() { git rev-parse --short "$1"; }
+few() { awk 'NR <= 8 { printf "%s%s", (NR > 1 ? ", " : ""), $0 } END { if (NR > 8) printf " and %d more", NR - 8; print "" }'; }
+# The change a commit brings, for one file: without line numbers and hashes, which move when the base does.
+change() { git diff --no-ext-diff --no-textconv --no-renames --binary "$1" "$2" -- "$3" | sed -E '/^index /d; s/^@@ .* @@.*/@@/' | git hash-object --stdin; }
+touched() { git -c core.quotePath=false diff --name-only --no-renames "$1" "$2"; }
+clashes() { # git says 1 for a clash; anything else is a real error and must not look like "no clash"
+  local out code=0
+  out="$(git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages "$1" "$2")" || code=$?
+  [[ "$code" == 0 ]] && return
+  [[ "$code" == 1 ]] || die "git could not compare $1 and $2"
+  sed '1d; /^$/d' <<<"$out" | sort -u
+}
+
+base="$(tip "$BASE")"; head="$(tip "$BRANCH")"; bad=0
+no() { echo "NO   $*"; bad=1; }
+ok() { echo "ok   $*"; }
+if here="$(git rev-parse -q --verify "refs/heads/$BRANCH^{commit}")" && [[ "$here" != "$head" ]]; then
+  no "$BRANCH here is $(short "$here"), on the server $(short "$head"). Push or pull first"
+fi
+if git merge-base --is-ancestor "$head" "$base"; then echo "$BRANCH is in $BASE already"; exit 0; fi
+from="$(git merge-base "$base" "$head")" || die "$BASE and $BRANCH have no common history"
+behind="$(git rev-list --count "$head..$base")"
+echo "$BRANCH $(short "$head") into $BASE $(short "$base"): $(git rev-list --count "$base..$head") commits, $behind behind"
+
+if tree="$(git merge-tree --write-tree --no-messages "$base" "$head" 2>/dev/null)"; then ok "no clash with $BASE"
+else no "clashes with $BASE: $(clashes "$base" "$head" | few)"; tree=""; fi
+
+if [[ -z "$TESTS" ]]; then no "no test run named (--tests SHA)"
+elif [[ -n "$tree" ]]; then
+  t="$(commit "$TESTS")"
+  if [[ "$(git rev-parse "$t^{tree}")" == "$tree" ]]; then ok "the tests ran on exactly what lands ($(short "$t"))"
+  else no "the tests ran on $(short "$t"), but other files land: $(touched "$t^{tree}" "$tree" | few). Bring $BASE into $BRANCH and run them there"; fi
+fi
+
+if [[ -z "$CHECKED" ]]; then no "nobody named who looked at it (--checked SHA)"
+else
+  c="$(commit "$CHECKED")"; cfrom="$(git merge-base "$base" "$c")" || die "$CHECKED and $BASE have no common history"
+  new="$({ touched "$cfrom" "$c"; touched "$from" "$head"; } | sort -u | while IFS= read -r f; do
+    [[ "$(change "$cfrom" "$c" "$f")" == "$(change "$from" "$head" "$f")" ]] || echo "$f"
+  done)"
+  if [[ -z "$new" ]]; then ok "the check of $(short "$c") still covers this change"
+  else no "changed since the check of $(short "$c"): $(few <<<"$new"). Look at these again"; fi
+fi
+
+if [[ -n "$THEN" && -n "$tree" ]]; then
+  after="$(git -c user.name=merge-check -c user.email=merge-check@localhost commit-tree "$tree" -p "$base" -p "$head" -m "what $BASE would be")"
+  while IFS= read -r b; do
+    [[ -n "$b" ]] || continue
+    o="$(tip "$b")"
+    if git merge-base --is-ancestor "$o" "$after"; then echo "then $b: goes in with this one"; continue; fi
+    c="$(clashes "$after" "$o")"
+    both="$(comm -12 <(touched "$from" "$head" | sort) <(touched "$(git merge-base "$after" "$o")" "$o" | sort))"
+    if [[ -n "$c" ]]; then echo "then $b: will CLASH in $(few <<<"$c")"
+    elif [[ -n "$both" ]]; then echo "then $b: no clash, but both change $(few <<<"$both"). Look there, and run its tests again"
+    else echo "then $b: no clash. Run its tests again on the new $BASE"; fi
+  done <<<"$THEN"
+fi
+if [[ "$bad" == 0 ]]; then echo "READY"; else echo "NOT READY"; exit 1; fi

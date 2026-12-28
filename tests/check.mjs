@@ -124,6 +124,51 @@ try {
   writeFileSync(join(repo, ".git/hooks/pre-push"), "theirs");
   assert.match(run("bash", credit, "--install", repo).stdout, /skipped/);
 
+  // merge-check: tests on what lands, a review of what lands, and what the others need afterwards.
+  const shop = join(home, "shop");
+  const g = (...a) => {
+    const r = run("git", "-C", shop, "-c", "user.name=t", "-c", "user.email=t@example.com", ...a);
+    assert.equal(r.status, 0, `git ${a.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const put = (file, text, message = file) => { writeFileSync(join(shop, file), text); g("add", file); g("commit", "-q", "-m", message); return g("rev-parse", "HEAD"); };
+  const may = (branch, ...a) => { const r = spawnSync("bash", [join(REPO, "scripts/merge-check"), "main", branch, ...a], { cwd: shop, env, encoding: "utf8" }); return { ...r, all: r.stdout + r.stderr }; };
+  run("git", "init", "-q", "--bare", join(home, "shop.git"));
+  run("git", "init", "-q", "-b", "main", shop);
+  g("remote", "add", "origin", join(home, "shop.git"));
+  const lines = (...change) => Array.from({ length: 30 }, (_, i) => change.find(([n]) => n === i)?.[1] ?? `line ${i}`).join("\n") + "\n";
+  put("a.py", lines());
+  g("checkout", "-q", "-b", "one"); const one = put("a.py", lines([20, "if x:"]));
+  g("checkout", "-q", "-b", "far", "main"); put("a.py", lines([5, "far away"]));
+  g("checkout", "-q", "-b", "clash", "main"); put("a.py", lines([20, "other"]));
+  g("checkout", "-q", "-b", "apart", "main"); put("b.py", "b\n");
+  g("push", "-q", "origin", "main", "one", "far", "clash", "apart");
+  const good = may("one", "--tests", one, "--checked", one, "--then", "clash", "--then", "far", "--then", "apart");
+  assert.equal(good.status, 0, good.all);
+  assert.match(good.stdout, /then clash: will CLASH in a\.py\nthen far: no clash, but both change a\.py.*\nthen apart: no clash\. .*\nREADY\n$/);
+  assert.equal(may("one").status, 1, "ready without tests and review");
+  // The base moves on: the old test run no longer counts, the review of the same change does.
+  g("checkout", "-q", "main"); g("merge", "-q", "--no-edit", "far"); g("push", "-q", "origin", "main");
+  const moved = may("one", "--tests", one, "--checked", one);
+  assert.equal(moved.status, 1);
+  assert.match(moved.stdout, /NO   the tests ran on .*a\.py/);
+  assert.match(moved.stdout, /ok   the check of/);
+  g("checkout", "-q", "one"); g("merge", "-q", "--no-edit", "main"); g("push", "-q", "origin", "one");
+  const joined = g("rev-parse", "HEAD");
+  assert.equal(may("one", "--tests", joined, "--checked", one).status, 0, "a merge of the base alone made the review old");
+  // Only spaces changed after the review: in Python that is another program.
+  const spaces = put("a.py", lines([5, "far away"], [20, "    if x:"]));
+  assert.match(may("one", "--tests", spaces, "--checked", spaces).stdout, /Push or pull first/);
+  g("push", "-q", "origin", "one");
+  assert.match(may("one", "--tests", spaces, "--checked", one).stdout, /NO   changed since the check of .*a\.py/);
+  g("checkout", "-q", "main"); g("merge", "-q", "--no-edit", "one"); g("push", "-q", "origin", "main");
+  const late = may("clash", "--tests", "clash", "--checked", "clash");
+  assert.equal(late.status, 1);
+  assert.match(late.stdout, /NO   clashes with main: a\.py[\s\S]*NOT READY/);
+  assert.match(may("one").stdout, /in main already/);
+  assert.equal(may("nowhere").status, 2);
+  assert.equal(may("one", "--tests").status, 2);
+
   // context-check: once per step, silent when small, after a compaction, or on nonsense.
   const chat = join(home, "chat.jsonl");
   const ask = (...lines) => {
